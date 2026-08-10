@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f7f4" />
+    <title>SpeakBetter - Practice English Together</title>
+    <meta
+      name="description"
+      content="Real-time English speaking practice with live corrections and AI coaching."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="remoteAudio" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="SpeakBetter home">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span>Speak<span>Better</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#stories">Stories</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" id="themeToggle" aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"
+            />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+        </button>
+        <button class="text-btn" id="signInBtn">Sign in</button>
+        <button class="primary small" data-action="create">
+          Start speaking
+        </button>
+      </div>
+    </header>
+
+    <main id="landingView">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span></span> Real conversations. Real progress.
+          </div>
+          <h1>Speak English<br />with <em>confidence.</em></h1>
+          <p class="hero-lead">
+            Practice with others in live voice rooms. Get kind, useful feedback
+            while the conversation flows.
+          </p>
+          <div class="hero-actions">
+            <button class="primary large" data-action="create">
+              Start a practice room
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+            <button class="secondary large" data-action="join">
+              Join with a code
+            </button>
+          </div>
+          <div class="trust-row">
+            <div class="avatar-stack">
+              <span class="avatar coral">MK</span>
+              <span class="avatar blue">RA</span>
+              <span class="avatar violet">JL</span>
+              <span class="avatar yellow">+2k</span>
+            </div>
+            <div>
+              <strong>2,000+ learners</strong><span>practiced this week</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Live practice room preview">
+          <div class="ambient one"></div>
+          <div class="ambient two"></div>
+          <div class="preview-card">
+            <div class="preview-head">
+              <div><span class="live-dot"></span> Conversation in progress</div>
+              <span>08:42</span>
+            </div>
+            <div class="speaker-feature">
+              <div class="avatar-ring">
+                <span class="avatar portrait">AM</span><i></i><i></i><i></i>
+              </div>
+              <div>
+                <span class="speaking-label">SPEAKING NOW</span>
+                <h3>Amara</h3>
+                <div class="waveform">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                  ><i></i>
+                </div>
+              </div>
+            </div>
+            <div class="mini-transcript">
+              <div class="mini-avatar">AM</div>
+              <p>
+                <strong>Amara</strong
+                ><span
+                  >"I have been working here
+                  <mark>since three years</mark>."</span
+                >
+              </p>
+            </div>
+            <div class="correction-card">
+              <div class="correction-icon">✓</div>
+              <p>
+                <span>A small improvement</span
+                ><strong
+                  >"I have been working here <u>for three years</u>."</strong
+                >
+              </p>
+            </div>
+            <div class="preview-footer">
+              <div class="room-faces">
+                <span>JL</span><span>RA</span><span>MK</span><b>+2</b>
+              </div>
+              <div class="control-pair"><span>⌁</span><span>•••</span></div>
+            </div>
+          </div>
+          <div class="floating-note">
+            <span>✦</span>
+            <p><strong>Natural phrase</strong>Try “That makes sense”</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="logo-strip">
+        <p>Learners from teams at</p>
+        <div>
+          <span>Northstar</span><span>CALM LABS</span><span>MONDAY</span
+          ><span>Vertex</span><span>ASTRA</span>
+        </div>
+      </section>
+
+      <section class="section how" id="how-it-works">
+        <div class="section-heading">
+          <div class="eyebrow"><span></span> HOW IT WORKS</div>
+          <h2>A kinder way to<br /><em>practice speaking.</em></h2>
+          <p>
+            No awkward lessons. No red pen. Just good conversations and feedback
+            that helps.
+          </p>
+        </div>
+        <div class="steps">
+          <article>
+            <span>01</span>
+            <div class="step-icon mint">⌁</div>
+            <h3>Join a room</h3>
+            <p>
+              Start a private room with friends or meet learners at your level.
+            </p>
+          </article>
+          <article>
+            <span>02</span>
+            <div class="step-icon peach">◉</div>
+            <h3>Have a real conversation</h3>
+            <p>
+              Talk about topics you care about. We handle the helpful details.
+            </p>
+          </article>
+          <article>
+            <span>03</span>
+            <div class="step-icon lavender">✦</div>
+            <h3>Grow after every session</h3>
+            <p>
+              See your wins, learn from small mistakes, and know exactly what to
+              practice next.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section feature-section" id="features">
+        <div class="feature-demo">
+          <div class="feature-copy">
+            <div class="eyebrow"><span></span> FEEDBACK THAT FEELS HUMAN</div>
+            <h2>Helpful, not<br /><em>interruptive.</em></h2>
+            <p>
+              SpeakBetter listens quietly and saves thoughtful feedback for the
+              right moment, so you can stay present in the conversation.
+            </p>
+            <ul>
+              <li>
+                <b>✓</b
+                ><span
+                  ><strong>Live transcript</strong>Never lose your train of
+                  thought.</span
+                >
+              </li>
+              <li>
+                <b>✓</b
+                ><span
+                  ><strong>Gentle corrections</strong>Clear explanations,
+                  without judgment.</span
+                >
+              </li>
+              <li>
+                <b>✓</b
+                ><span
+                  ><strong>Natural alternatives</strong>Sound more fluent, one
+                  phrase at a time.</span
+                >
+              </li>
+            </ul>
+          </div>
+          <div class="feedback-mock">
+            <div class="mock-top">
+              <span>Live feedback</span><span>3 new</span>
+            </div>
+            <div class="mock-row">
+              <span class="avatar coral">AM</span>
+              <p><strong>You said</strong>“I am agree with this idea.”</p>
+              <time>10:24</time>
+            </div>
+            <div class="mock-fix">
+              <small>A clearer way to say it</small>
+              <p>“I <u>agree</u> with this idea.”</p>
+              <span
+                >Because “agree” is already a verb, it doesn’t need “am.”</span
+              >
+            </div>
+            <div class="mock-suggestion">
+              <b>✦</b>
+              <p>
+                <small>Sound more natural</small>You could also say:
+                <strong>“That really resonates with me.”</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section stories" id="stories">
+        <div class="section-heading centered">
+          <div class="eyebrow"><span></span> LEARNER STORIES</div>
+          <h2>Small conversations.<br /><em>Big changes.</em></h2>
+        </div>
+        <div class="story-grid">
+          <blockquote>
+            “For the first time, I didn’t freeze in my team meeting. I just
+            spoke.”
+            <footer>
+              <span class="avatar coral">LS</span>
+              <p><strong>Lucía Santos</strong>Product designer · Madrid</p>
+            </footer>
+          </blockquote>
+          <blockquote>
+            “It feels like practicing with supportive friends, not being
+            tested.”
+            <footer>
+              <span class="avatar blue">HK</span>
+              <p><strong>Hiro Kato</strong>Engineer · Tokyo</p>
+            </footer>
+          </blockquote>
+          <blockquote>
+            “The session report shows me exactly what to focus on next. That
+            changed everything.”
+            <footer>
+              <span class="avatar violet">NP</span>
+              <p><strong>Nina Patel</strong>Graduate student · London</p>
+            </footer>
+          </blockquote>
+        </div>
+      </section>
+
+      <section class="cta">
+        <span class="spark s1">✦</span><span class="spark s2">✦</span
+        ><span class="spark s3">✦</span>
+        <p>YOUR NEXT CONVERSATION</p>
+        <h2>Ready to speak<br />a little <em>better?</em></h2>
+        <button class="primary large light" data-action="create">
+          Start practicing — it’s free
+        </button>
+        <small>No credit card · Guest mode available</small>
+      </section>
+    </main>
+
+    <main id="roomView" class="room-view hidden">
+      <header class="room-header">
+        <a class="brand" href="#" id="roomHome"
+          ><span class="brand-mark"
+            ><span></span><span></span><span></span></span
+          ><span>Speak<span>Better</span></span></a
+        >
+        <div class="room-meta">
+          <span class="live-dot"></span><strong>Morning conversation</strong
+          ><span id="roomTimer">00:00</span>
+        </div>
+        <div class="room-header-actions">
+          <button class="secondary compact" id="inviteBtn">Invite</button>
+          <button class="primary danger compact" id="endSessionBtn">
+            End session
+          </button>
+        </div>
+      </header>
+
+      <div class="room-layout">
+        <aside class="participants-panel">
+          <div class="panel-title">
+            <p><span>Participants</span><b>4</b></p>
+            <button aria-label="More options">•••</button>
+          </div>
+          <div class="participant active">
+            <span class="avatar coral">YO</span>
+            <p><strong>You</strong><small>Host · speaking</small></p>
+            <div class="mini-wave"><i></i><i></i><i></i></div>
+          </div>
+          <div class="participant">
+            <span class="avatar blue">AM</span>
+            <p><strong>Amara</strong><small>Upper intermediate</small></p>
+            <span class="mic-state">⌁</span>
+          </div>
+          <div class="participant">
+            <span class="avatar violet">RA</span>
+            <p><strong>Ravi</strong><small>Intermediate</small></p>
+            <span class="mic-state">⌁</span>
+          </div>
+          <div class="participant">
+            <span class="avatar yellow">JL</span>
+            <p><strong>Julia</strong><small>Advanced</small></p>
+            <span class="mic-state muted">⊘</span>
+          </div>
+          <div class="topic-card">
+            <span>Today’s topic</span>
+            <h4>A place that changed you</h4>
+            <button id="newTopicBtn">Try another prompt ↗</button>
+          </div>
+          <div class="connection"><i></i> Connection is excellent</div>
+        </aside>
+
+        <section class="conversation-panel">
+          <div class="conversation-head">
+            <div>
+              <span class="live-pill"><i></i> LIVE</span>
+              <h1>Conversation</h1>
+            </div>
+            <div class="view-tabs">
+              <button class="active" data-room-tab="transcript">
+                Transcript</button
+              ><button data-room-tab="feedback">
+                My feedback <b id="feedbackCount">3</b>
+              </button>
+            </div>
+          </div>
+          <div id="transcriptPane" class="transcript-list"></div>
+          <div id="feedbackPane" class="feedback-list hidden"></div>
+          <button
+            id="jumpLatestBtn"
+            class="jump-latest hidden"
+            aria-label="Jump to latest message"
+          >
+            ↓ <span>Latest message</span>
+          </button>
+          <div id="interimBubble" class="interim-bubble hidden">
+            <span class="avatar coral">YO</span>
+            <p><small>Listening…</small><span id="interimText"></span></p>
+          </div>
+          <div class="room-controls">
+            <button
+              id="micBtn"
+              class="round-control mic-on"
+              aria-label="Mute microphone"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"
+                />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2m7 9v3m-4 0h8" />
+              </svg>
+            </button>
+            <button id="handBtn" class="round-control" aria-label="Raise hand">
+              ✋
+            </button>
+            <button
+              id="coachToggle"
+              class="round-control active"
+              aria-label="Toggle AI coach"
+            >
+              ✦
+            </button>
+            <span id="micHint">Microphone is on</span>
+          </div>
+        </section>
+
+        <aside class="coach-panel">
+          <div class="coach-head">
+            <div class="coach-symbol">✦</div>
+            <p>
+              <strong>Your AI coach</strong
+              ><span>Quietly helping as you speak</span>
+            </p>
+            <button id="closeCoach" aria-label="Close coach">×</button>
+          </div>
+          <div class="coach-score">
+            <div class="score-ring">
+              <span id="liveScore">84</span><small>LIVE SCORE</small>
+            </div>
+            <p>
+              <strong>You’re speaking clearly</strong
+              ><span
+                >Your pace is natural and your ideas are easy to follow.</span
+              >
+            </p>
+          </div>
+          <div class="coach-feed" id="coachFeed"></div>
+          <div class="coach-tip">
+            <span>Today’s focus</span>
+            <p>
+              Try using linking phrases like
+              <strong>“On top of that…”</strong> to connect your ideas.
+            </p>
+          </div>
+          <button class="coach-details" id="dashboardBtn">
+            View my progress <span>↗</span>
+          </button>
+        </aside>
+      </div>
+    </main>
+
+    <dialog id="joinDialog" class="dialog">
+      <button class="dialog-close" data-close="joinDialog">×</button>
+      <div class="dialog-icon">⌁</div>
+      <span class="eyebrow centered"><span></span> JOIN A ROOM</span>
+      <h2>Let’s get you speaking.</h2>
+      <p>Enter the room code your friend shared with you.</p>
+      <label
+        >Room code<input id="roomCode" maxlength="8" placeholder="e.g. BLOOM42"
+      /></label>
+      <label
+        >Your name<input id="joinName" placeholder="What should we call you?"
+      /></label>
+      <button class="primary full" id="joinRoomConfirm">
+        Join conversation
+      </button>
+      <small>No account needed. Your practice stays private.</small>
+    </dialog>
+
+    <dialog id="createDialog" class="dialog">
+      <button class="dialog-close" data-close="createDialog">×</button>
+      <div class="dialog-icon coral-bg">✦</div>
+      <span class="eyebrow centered"><span></span> CREATE A ROOM</span>
+      <h2>Start a good conversation.</h2>
+      <p>
+        Your room is ready. Invite friends, or begin with our demo learners.
+      </p>
+      <div class="room-code-box">
+        <p><span>YOUR ROOM CODE</span><strong>BLOOM42</strong></p>
+        <button id="copyCode">Copy</button>
+      </div>
+      <label
+        >Your name<input
+          id="createName"
+          placeholder="What should we call you?"
+          value="You"
+      /></label>
+      <button class="primary full" id="enterRoomConfirm">
+        Enter practice room
+      </button>
+      <small>Microphone permission is requested only when you enter.</small>
+    </dialog>
+
+    <dialog id="authDialog" class="dialog auth-dialog">
+      <button class="dialog-close" data-close="authDialog">×</button>
+      <div class="dialog-icon">◉</div>
+      <h2>Welcome back.</h2>
+      <p>Sign in to save your progress across sessions.</p>
+      <button class="auth-option"><b>G</b> Continue with Google</button>
+      <div class="or"><span></span>or<span></span></div>
+      <label>Email<input type="email" placeholder="you@example.com" /></label
+      ><button class="primary full">Continue with email</button>
+      <button class="text-btn guest-auth" data-action="create">
+        Continue as a guest
+      </button>
+    </dialog>
+
+    <dialog id="reportDialog" class="report-dialog">
+      <button class="dialog-close" data-close="reportDialog">×</button>
+      <div class="report-cover">
+        <span class="eyebrow"><span></span> SESSION COMPLETE</span>
+        <h2>You showed up and spoke.<br /><em>That matters.</em></h2>
+        <p>Here’s what moved forward in today’s conversation.</p>
+      </div>
+      <div class="report-body">
+        <div class="report-stats">
+          <div>
+            <strong id="reportTime">08:42</strong><span>Speaking time</span>
+          </div>
+          <div>
+            <strong id="reportSentences">14</strong><span>Sentences</span>
+          </div>
+          <div>
+            <strong id="reportCorrections">3</strong
+            ><span>Small corrections</span>
+          </div>
+          <div><strong>86</strong><span>Confidence score</span></div>
+        </div>
+        <div class="score-bars">
+          <h3>Your progress today</h3>
+          <div>
+            <span>Grammar <b>84</b></span
+            ><i><u style="width: 84%"></u></i>
+          </div>
+          <div>
+            <span>Fluency <b>89</b></span
+            ><i><u style="width: 89%"></u></i>
+          </div>
+          <div>
+            <span>Vocabulary <b>78</b></span
+            ><i><u style="width: 78%"></u></i>
+          </div>
+          <div>
+            <span>Pronunciation <b>86</b></span
+            ><i><u style="width: 86%"></u></i>
+          </div>
+        </div>
+        <div class="report-columns">
+          <section>
+            <h3>What to practice next</h3>
+            <div class="learning-item">
+              <b>01</b>
+              <p>
+                <strong>Past tense stories</strong
+                ><span
+                  >Practice keeping your verbs in the past when describing
+                  memories.</span
+                >
+              </p>
+            </div>
+            <div class="learning-item">
+              <b>02</b>
+              <p>
+                <strong>Natural connectors</strong
+                ><span
+                  >Use “On top of that” and “As a result” to link ideas.</span
+                >
+              </p>
+            </div>
+          </section>
+          <section>
+            <h3>Words to take with you</h3>
+            <div class="word-chips">
+              <span>memorable</span><span>transformative</span
+              ><span>welcoming</span><span>eye-opening</span
+              ><span>resilient</span>
+            </div>
+            <h3 class="mt">Your strongest moment</h3>
+            <blockquote>
+              “It made me realize that home can be a feeling, not only a place.”
+            </blockquote>
+          </section>
+        </div>
+        <div class="export-row">
+          <button class="secondary" id="downloadTranscript">
+            Download transcript</button
+          ><button class="secondary" id="downloadCsv">Export corrections</button
+          ><button class="primary" id="printReport">Save report as PDF</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="dashboardDialog" class="report-dialog dashboard-dialog">
+      <button class="dialog-close" data-close="dashboardDialog">×</button>
+      <div class="dashboard-head">
+        <span class="eyebrow"><span></span> YOUR PROGRESS</span>
+        <h2>Every conversation<br />adds up.</h2>
+        <p>Seven practice sessions and a lot more confidence.</p>
+      </div>
+      <div class="dashboard-body">
+        <div class="dashboard-score">
+          <div class="score-ring large">
+            <span>84</span><small>OVERALL</small>
+          </div>
+          <p>
+            <strong>Up 12 points this month</strong
+            ><span
+              >Your fluency is improving fastest. Keep giving yourself time to
+              finish each thought.</span
+            >
+          </p>
+        </div>
+        <div class="metric-grid">
+          <div><span>Grammar</span><strong>84</strong><small>↑ 8</small></div>
+          <div><span>Fluency</span><strong>89</strong><small>↑ 14</small></div>
+          <div>
+            <span>Vocabulary</span><strong>78</strong><small>↑ 9</small>
+          </div>
+          <div>
+            <span>Pronunciation</span><strong>86</strong><small>↑ 11</small>
+          </div>
+        </div>
+        <div class="practice-chart">
+          <h3>Practice this month</h3>
+          <div class="bars">
+            <i style="height: 32%"></i><i style="height: 46%"></i
+            ><i style="height: 24%"></i><i style="height: 68%"></i
+            ><i style="height: 52%"></i><i style="height: 84%"></i
+            ><i style="height: 72%"></i>
+          </div>
+          <div class="bar-labels"><span>Jun 1</span><span>Today</span></div>
+        </div>
+      </div>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
