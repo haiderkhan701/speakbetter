@@ -9,8 +9,10 @@ The app includes its own dependency-free Node room server. A public deployment g
 3. Render detects `render.yaml`. Deploy the service.
 4. The Render build command must be `npm ci && npm run build`; this installs Next.js before running `next build`.
 5. The Render start command must be `npm start`.
-6. Open the generated HTTPS URL and create a room.
-7. Use **Invite** to copy a room-specific link for friends.
+6. In **Environment**, add `GEMINI_API_KEY` so AI grammar correction works in production.
+7. Optional: add `GEMINI_MODEL` to override the default model.
+8. Open the generated HTTPS URL and create a room.
+9. Use **Invite** to copy a room-specific link for friends.
 
 ## Railway
 
@@ -18,4 +20,4 @@ The app includes its own dependency-free Node room server. A public deployment g
 2. Use `npm start` as the start command.
 3. Generate a public domain in Railway.
 
-The server reads the platform-provided `PORT` automatically. No environment variables or external database are required for this MVP.
+The server reads the platform-provided `PORT` automatically. AI grammar correction requires `GEMINI_API_KEY`; the voice room and transcript UI still load without it.

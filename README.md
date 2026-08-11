@@ -4,7 +4,7 @@ SpeakBetter is a browser-based English speaking practice experience with live sp
 
 ## Run locally
 
-First, configure your environment variables. Create a `.env.local` file in the root directory and add your OpenAI API key:
+First, configure your environment variables. Create a `.env.local` file in the root directory and add your Gemini API key:
 ```
 GEMINI_API_KEY=your_gemini_api_key_here
 # Optional: override the model (default is gemini-3.5-flash)
@@ -26,7 +26,7 @@ Then open `http://localhost:4173` in Chrome or Edge. Live speech recognition req
 - Create/join room flows with invite-code copying
 - Browser-native live speech recognition in Chrome/Edge
 - Per-device speaker identification
-- OpenAI-powered grammar correction, Hindi/Hinglish translation, and explanations
+- Gemini-powered grammar correction, Hindi/Hinglish translation, and explanations
 - Live transcript, feedback panel, AI coach suggestions
 - Practice prompts, participant states, timer, session report
 - Transcript TXT export, corrections CSV export, PDF via browser print
@@ -35,7 +35,7 @@ Then open `http://localhost:4173` in Chrome or Edge. Live speech recognition req
 
 For true multi-device rooms, connect the room UI to a Socket.io signaling server and exchange WebRTC offers, answers, and ICE candidates. Each authenticated socket/device should map to one speaker identity.
 
-For production transcription and feedback, stream each participant's separate WebRTC audio track to Deepgram or OpenAI Realtime, then send finalized utterances to an OpenAI model for structured grammar feedback. Persist users, rooms, transcripts, and reports in PostgreSQL; use NextAuth for Google/email sign-in.
+For production transcription and feedback, stream each participant's separate WebRTC audio track to Deepgram or OpenAI Realtime, then send finalized utterances to an AI model for structured grammar feedback. Persist users, rooms, transcripts, and reports in PostgreSQL; use NextAuth for Google/email sign-in.
 
 Recommended deployment split:
 
