@@ -42,6 +42,34 @@ export default function Home() {
   const [userName, setUserName] = useState('You');
   const [micOn, setMicOn] = useState(false);
   const [listening, setListening] = useState(false);
+  
+  const wakeLockRef = useRef(null);
+
+  useEffect(() => {
+    if (inRoom && typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
+      const requestWakeLock = async () => {
+        try {
+          wakeLockRef.current = await navigator.wakeLock.request('screen');
+        } catch (err) {
+          console.warn('Wake lock failed:', err);
+        }
+      };
+      requestWakeLock();
+      const handleVisibility = () => {
+        if (document.visibilityState === 'visible' && inRoom) {
+          requestWakeLock();
+        }
+      };
+      document.addEventListener('visibilitychange', handleVisibility);
+      return () => {
+        if (wakeLockRef.current) {
+          wakeLockRef.current.release().catch(() => {});
+          wakeLockRef.current = null;
+        }
+        document.removeEventListener('visibilitychange', handleVisibility);
+      };
+    }
+  }, [inRoom]);
   const [messages, setMessages] = useState([]);
   const [corrections, setCorrections] = useState([]);
   const [peers, setPeers] = useState([]);
@@ -51,6 +79,7 @@ export default function Home() {
   const [interimText, setInterimText] = useState('');
   const [roomTimer, setRoomTimer] = useState("00:00");
   const [showCoach, setShowCoach] = useState(true);
+  const [showParticipants, setShowParticipants] = useState(false);
   const [speechLanguage, setSpeechLanguage] = useState('en-IN');
   const startTimeRef = useRef(null);
   const timerIntervalRef = useRef(null);
@@ -60,6 +89,32 @@ export default function Home() {
   const audioRoomRef = useRef(null);
   const recognitionRef = useRef(null);
   const transcriptPaneRef = useRef(null);
+  const prevPeersLengthRef = useRef(0);
+
+  useEffect(() => {
+    if (peers.length > prevPeersLengthRef.current) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+        setTimeout(() => {
+          if (ctx.state !== 'closed') ctx.close();
+        }, 200);
+      } catch (e) {
+        console.error('Audio play failed:', e);
+      }
+    }
+    prevPeersLengthRef.current = peers.length;
+  }, [peers.length]);
 
   useEffect(() => {
     setRoomCode(Math.random().toString(36).substring(2, 8).toUpperCase());
@@ -104,6 +159,13 @@ export default function Home() {
   };
 
   const startSpeechRecognition = async (isRestart = false, languageOverride = null) => {
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      toast('Microphone blocked by browser security. Testing on a phone requires HTTPS (like Render) or localhost.');
+      setMicOn(false);
+      micOnRef.current = false;
+      return;
+    }
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       toast('Live transcription works in Chrome or Edge.');
@@ -567,7 +629,7 @@ export default function Home() {
               <span>Speak<span>Better</span></span>
             </a>
             <div className="room-meta">
-              <span className="live-dot"></span><strong>Morning conversation</strong><span id="roomTimer">{roomTimer}</span>
+              <span className="live-dot"></span><strong>Room: {roomCode}</strong><span id="roomTimer">{roomTimer}</span>
             </div>
             <div className="room-header-actions">
               <button className="secondary compact" onClick={copyInvite}>Invite</button>
@@ -578,10 +640,13 @@ export default function Home() {
           </header>
 
           <div className="room-layout">
-            <aside className="participants-panel">
+            <aside className={`participants-panel ${!showParticipants ? 'mobile-hidden' : ''}`}>
               <div className="panel-title">
                 <p><span>Participants</span><b>{peers.length + 1}</b></p>
-                <button aria-label="More options">•••</button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button className="mobile-only" onClick={() => setShowParticipants(false)} aria-label="Close participants">×</button>
+                  <button aria-label="More options">•••</button>
+                </div>
               </div>
               <div className="participant active">
                 <span className="avatar coral">{userName.slice(0,2).toUpperCase()}</span>
@@ -723,6 +788,17 @@ export default function Home() {
                   aria-label="Toggle AI coach"
                 >
                   ✦
+                </button>
+                <button
+                  id="participantsToggle"
+                  className={`round-control mobile-only ${showParticipants ? 'active' : ''}`}
+                  onClick={() => setShowParticipants(!showParticipants)}
+                  aria-label="Toggle participants"
+                >
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>
+                    <path d="M18 21a6 6 0 0 0-12 0"/>
+                  </svg>
                 </button>
                 <span id="micHint">{micOn ? "Microphone is on" : "Microphone is muted"}</span>
               </div>

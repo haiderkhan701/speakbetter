@@ -38,6 +38,9 @@ a {
 .hidden {
   display: none !important;
 }
+.mobile-only {
+  display: none !important;
+}
 .site-header,
 .room-header {
   height: 78px;
@@ -984,7 +987,7 @@ em {
   margin-top: 12px;
 }
 .room-view {
-  height: 100vh;
+  height: 100dvh;
   background: #f3f6f3;
   overflow: hidden;
 }
@@ -1007,7 +1010,7 @@ em {
   font-variant-numeric: tabular-nums;
 }
 .room-layout {
-  height: calc(100vh - 66px);
+  height: calc(100dvh - 66px);
   display: grid;
   grid-template-columns: 225px 1fr 290px;
 }
@@ -1911,11 +1914,12 @@ body.dark .message p {
   color: #c4d0c9;
 }
 @media (max-width: 1050px) {
-  .coach-panel {
-    display: none;
-  }
   .room-layout {
     grid-template-columns: 210px 1fr;
+    position: relative;
+  }
+  .coach-panel {
+    display: none !important;
   }
   .hero {
     grid-template-columns: 1fr 1fr;
@@ -1936,10 +1940,16 @@ body.dark .message p {
   .nav-links,
   .header-actions .text-btn,
   .header-actions .icon-btn,
-  .participants-panel,
   .room-header .brand,
-  .room-controls > span {
-    display: none;
+  .room-controls > span,
+  #coachToggle {
+    display: none !important;
+  }
+  .mobile-only.round-control {
+    display: grid !important;
+  }
+  .mobile-only:not(.round-control) {
+    display: block !important;
   }
   .site-header {
     padding: 0 18px;
@@ -1991,15 +2001,21 @@ body.dark .message p {
   }
   .room-layout {
     display: block;
+    position: relative;
+  }
+  .participants-panel {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 10;
+  }
+  .participants-panel.mobile-hidden {
+    display: none !important;
   }
   .conversation-panel {
-    height: calc(100vh - 66px);
+    height: calc(100dvh - 66px);
   }
   .room-header {
     padding: 0 12px;
-  }
-  .room-meta strong {
-    display: none;
   }
   .conversation-head {
     padding: 0 14px 11px;
@@ -2040,9 +2056,6 @@ body.dark .message p {
   }
   .view-tabs button {
     font-size: 8px;
-  }
-  .room-header-actions .secondary {
-    display: none;
   }
 }
 @media print {

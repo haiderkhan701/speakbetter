@@ -123,10 +123,24 @@ app.prepare().then(() => {
         res.write(": connected\n\n");
         if (!rooms.has(room)) rooms.set(room, new Map());
         rooms.get(room).set(id, res);
+        
+        const pingInterval = setInterval(() => {
+          res.write(": ping\n\n");
+        }, 15000);
+
         req.on("close", () => {
-          rooms.get(room)?.delete(id);
-          if (!rooms.get(room)?.size) rooms.delete(room);
-          broadcast(room, { type: "leave", from: id });
+          clearInterval(pingInterval);
+          const roomMap = rooms.get(room);
+          if (roomMap && roomMap.get(id) === res) {
+            roomMap.delete(id);
+            setTimeout(() => {
+              const currentMap = rooms.get(room);
+              if (!currentMap || !currentMap.has(id)) {
+                if (currentMap && currentMap.size === 0) rooms.delete(room);
+                broadcast(room, { type: "leave", from: id });
+              }
+            }, 10000);
+          }
         });
         return;
       }
