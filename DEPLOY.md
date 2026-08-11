@@ -7,8 +7,10 @@ The app includes its own dependency-free Node room server. A public deployment g
 1. Put the `speakbetter` folder in a GitHub repository.
 2. In Render, create a new Blueprint and select that repository.
 3. Render detects `render.yaml`. Deploy the service.
-4. Open the generated HTTPS URL and create a room.
-5. Use **Invite** to copy a room-specific link for friends.
+4. The Render build command must be `npm ci && npm run build`; this installs Next.js before running `next build`.
+5. The Render start command must be `npm start`.
+6. Open the generated HTTPS URL and create a room.
+7. Use **Invite** to copy a room-specific link for friends.
 
 ## Railway
 
