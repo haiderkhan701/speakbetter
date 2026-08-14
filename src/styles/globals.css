@@ -1918,7 +1918,7 @@ body.dark .message p {
     grid-template-columns: 210px 1fr;
     position: relative;
   }
-  .coach-panel {
+  .coach-panel.hidden {
     display: none !important;
   }
   .hero {
@@ -1941,8 +1941,7 @@ body.dark .message p {
   .header-actions .text-btn,
   .header-actions .icon-btn,
   .room-header .brand,
-  .room-controls > span,
-  #coachToggle {
+  .room-controls > span {
     display: none !important;
   }
   .mobile-only.round-control {
@@ -2003,7 +2002,7 @@ body.dark .message p {
     display: block;
     position: relative;
   }
-  .participants-panel {
+  .participants-panel, .coach-panel {
     position: absolute;
     top: 0; right: 0; bottom: 0; left: 0;
     z-index: 10;

@@ -88,6 +88,8 @@ export default function Home() {
 
   const audioRoomRef = useRef(null);
   const recognitionRef = useRef(null);
+  const socketRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
   const transcriptPaneRef = useRef(null);
   const prevPeersLengthRef = useRef(0);
 
@@ -159,53 +161,86 @@ export default function Home() {
   };
 
   const startSpeechRecognition = async (isRestart = false, languageOverride = null) => {
-    if (typeof window !== 'undefined' && window.isSecureContext === false) {
-      toast('Microphone blocked by browser security. Testing on a phone requires HTTPS (like Render) or localhost.');
-      setMicOn(false);
-      micOnRef.current = false;
-      return;
-    }
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProtocol}//${window.location.host}/api/speech?lang=${languageOverride || speechLanguage}`;
+    
+    socketRef.current = new WebSocket(wsUrl);
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      toast('Live transcription works in Chrome or Edge.');
-      return;
-    }
+    socketRef.current.onopen = () => {
+      const stream = audioRoomRef.current?.stream;
+      const track = stream && stream.getAudioTracks().length > 0 ? stream.getAudioTracks()[0] : null;
+      const sampleRate = track && track.getSettings && track.getSettings().sampleRate 
+        ? track.getSettings().sampleRate 
+        : 48000;
 
-    const recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = languageOverride || speechLanguage;
+      console.log('WebSocket connected for speech recognition');
+      socketRef.current.send(JSON.stringify({
+        type: 'start',
+        lang: languageOverride || speechLanguage,
+        sampleRate: sampleRate
+      }));
 
-    recognition.onresult = (event) => {
-      let interim = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          addSentence(transcript);
-        } else {
-          interim += transcript;
+      // Start recording from the existing WebRTC stream if available
+      if (stream) {
+        if (!stream.active) {
+          console.error("Microphone stream is inactive");
+          toast("Error: Microphone disconnected. Please rejoin the room.");
+          return;
         }
+        try {
+          let mimeType = 'audio/webm;codecs=opus';
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = 'audio/webm'; // Fallback
+          }
+          mediaRecorderRef.current = new MediaRecorder(stream, { mimeType });
+          mediaRecorderRef.current.ondataavailable = (event) => {
+            if (event.data.size > 0 && socketRef.current?.readyState === WebSocket.OPEN) {
+              socketRef.current.send(event.data);
+            }
+          };
+          mediaRecorderRef.current.start(250);
+          setListening(true);
+        } catch (e) {
+          console.error("MediaRecorder start failed", e);
+          toast("Error: " + e.message);
+        }
+      } else {
+         toast("Error: Microphone stream is empty!");
       }
-      setInterimText(interim);
     };
 
-    recognition.onerror = (event) => {
-      console.error('Speech Recognition Error:', event.error);
-      if (event.error === 'not-allowed') {
-        toast('Microphone access was not enabled.');
-        setMicOn(false);
-        micOnRef.current = false;
-      } else if (event.error !== 'no-speech') {
-        console.warn(`Microphone error: ${event.error}`);
-      }
+    socketRef.current.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.error) {
+           console.error("Server speech error:", data.error);
+           toast("Speech server error: " + data.error);
+           return;
+        }
+        if (data.isFinal) {
+           addSentence(data.text);
+           setInterimText('');
+        } else {
+           setInterimText(data.text);
+        }
+      } catch(e) {}
     };
 
-    recognition.onend = () => {
-      console.log('SpeechRecognition ended');
+    socketRef.current.onerror = (error) => {
+      console.error('Speech WebSocket Error');
+      toast("WebSocket connection error");
+    };
+
+    socketRef.current.onclose = (e) => {
+      console.log('Speech WebSocket closed', e.code, e.reason);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
       setListening(false);
-      // Clean up the old recognizer reference
-      recognitionRef.current = null;
+      if (e.code !== 1000 && e.code !== 1005) {
+         toast("WebSocket closed unexpectedly: " + e.code);
+      }
+      // Implement auto-restart logic if still in room and mic is on
       if (micOnRef.current && inRoomRef.current) {
         setTimeout(() => {
           startSpeechRecognition(true);
@@ -213,24 +248,23 @@ export default function Home() {
       }
     };
 
-    recognitionRef.current = recognition;
     setMicOn(true);
     micOnRef.current = true;
     if (audioRoomRef.current) {
        audioRoomRef.current.setMuted(false);
     }
-    try {
-      recognition.start();
-      setListening(true);
-    } catch (_) {}
   };
 
   const stopSpeechRecognition = () => {
     setMicOn(false);
     micOnRef.current = false;
     setListening(false);
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch (_) {}
+    
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch (_) {}
+    }
+    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+       socketRef.current.close(1000, "User muted");
     }
     if (audioRoomRef.current) audioRoomRef.current.setMuted(true);
   };
@@ -300,9 +334,6 @@ export default function Home() {
     startTimeRef.current = Date.now();
     timerIntervalRef.current = setInterval(updateTimer, 1000);
     
-    // Start speech recognition first to ensure it captures the microphone properly
-    startSpeechRecognition();
-
     audioRoomRef.current = new WebRTCRoom(roomCode, userName || 'Guest', (msg) => {
       if (msg.type === "chat" && msg.message) {
         setMessages(prev => [...prev, msg.message]);
@@ -318,7 +349,12 @@ export default function Home() {
         }]);
       }
     }, (peers) => setPeers(peers));
+    
     await audioRoomRef.current.join();
+    
+    // Start speech recognition AFTER WebRTC has acquired the microphone
+    startSpeechRecognition();
+    
     toast("You joined the conversation");
   };
 
@@ -804,7 +840,7 @@ export default function Home() {
               </div>
             </section>
 
-            <aside className={`coach-panel ${!showCoach ? 'hidden' : ''}`}>
+            <aside className={`coach-panel ${!showCoach ? 'hidden' : ''} ${showCoach ? 'mobile-active' : ''}`}>
               <div className="coach-head">
                 <div className="coach-symbol">✦</div>
                 <p>

@@ -11,8 +11,13 @@
     "node": ">=18"
   },
   "dependencies": {
+    "@google-cloud/speech": "^8.0.0",
     "next": "^16.3.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "ws": "^8.21.3"
+  },
+  "devDependencies": {
+    "selfsigned": "^5.5.0"
   }
 }

@@ -1,8 +1,11 @@
 const { createServer } = require("http");
+const https = require("https");
 const { parse } = require("url");
 const next = require("next");
 const fs = require("fs");
 const path = require("path");
+const { WebSocketServer } = require("ws");
+const speech = require("@google-cloud/speech");
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "0.0.0.0";
@@ -23,6 +26,21 @@ try {
 }
 const GEMINI_API_KEY = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = env.GEMINI_MODEL || process.env.GEMINI_MODEL || "gemini-3.5-flash";
+
+if (env.GOOGLE_APPLICATION_CREDENTIALS && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+  let credPath = env.GOOGLE_APPLICATION_CREDENTIALS.replace(/^"|"$/g, '');
+  if (!path.isAbsolute(credPath)) {
+    credPath = path.join(__dirname, credPath);
+  }
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = credPath;
+}
+
+let speechClient = null;
+try {
+  speechClient = new speech.SpeechClient();
+} catch (e) {
+  console.warn("Google Cloud Speech client failed to initialize:", e.message);
+}
 
 const rooms = new Map();
 
@@ -102,7 +120,7 @@ function normalizeFeedback(feedback, originalText) {
 }
 
 app.prepare().then(() => {
-  createServer(async (req, res) => {
+  const handler = async (req, res) => {
     try {
       const parsedUrl = parse(req.url, true);
       const { pathname, query } = parsedUrl;
@@ -275,8 +293,102 @@ Spoken text: ${trimmedText}`;
       res.statusCode = 500;
       res.end("internal server error");
     }
-  })
-    .once("error", (err) => {
+  };
+
+  let server;
+  if (fs.existsSync('cert.pem') && fs.existsSync('key.pem')) {
+    server = https.createServer({
+      key: fs.readFileSync('key.pem'),
+      cert: fs.readFileSync('cert.pem')
+    }, handler);
+    console.log("Using HTTPS");
+  } else {
+    server = createServer(handler);
+    console.log("Using HTTP");
+  }
+
+  const wss = new WebSocketServer({ noServer: true });
+  
+  server.on('upgrade', (request, socket, head) => {
+    const parsedUrl = parse(request.url, true);
+    if (parsedUrl.pathname === '/api/speech') {
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit('connection', ws, request);
+      });
+    }
+  });
+
+  wss.on('connection', (ws, request) => {
+    let recognizeStream = null;
+    ws.on('error', (err) => console.error("WebSocket error:", err));
+
+    ws.on('message', (message, isBinary) => {
+      if (!isBinary) {
+        try {
+          const text = message.toString();
+          const data = JSON.parse(text);
+          if (data.type === 'start') {
+            if (!speechClient) {
+              ws.send(JSON.stringify({ error: "Speech client not configured on server" }));
+              return;
+            }
+            if (recognizeStream) {
+              try { recognizeStream.end(); } catch(e) {}
+            }
+            recognizeStream = speechClient
+              .streamingRecognize({
+                config: {
+                  encoding: 'WEBM_OPUS',
+                  sampleRateHertz: data.sampleRate || 48000,
+                  languageCode: data.lang || 'en-IN',
+                },
+                interimResults: true,
+              })
+              .on('error', (err) => {
+                console.error('Speech recognition error:', err);
+                if (ws.readyState === 1 && !err.message.includes('Cannot call write')) {
+                  ws.send(JSON.stringify({ error: err.message }));
+                }
+                recognizeStream = null;
+              })
+              .on('data', (data) => {
+                if (data.results[0] && data.results[0].alternatives[0]) {
+                  ws.send(JSON.stringify({
+                    text: data.results[0].alternatives[0].transcript,
+                    isFinal: data.results[0].isFinal
+                  }));
+                }
+              });
+          } else if (data.type === 'stop') {
+            if (recognizeStream) {
+              try { recognizeStream.end(); } catch(e) {}
+              recognizeStream = null;
+            }
+          }
+        } catch (e) {
+          console.error("WebSocket JSON error:", e);
+        }
+      } else {
+        // binary data
+        if (recognizeStream) {
+          try {
+            recognizeStream.write(message);
+          } catch (e) {
+            console.error("Error writing to speech stream:", e);
+          }
+        }
+      }
+    });
+
+    ws.on('close', () => {
+      if (recognizeStream) {
+        try { recognizeStream.end(); } catch(e) {}
+        recognizeStream = null;
+      }
+    });
+  });
+
+  server.once("error", (err) => {
       console.error(err);
       process.exit(1);
     })
