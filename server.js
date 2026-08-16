@@ -8,7 +8,7 @@ const { WebSocketServer } = require("ws");
 const speech = require("@google-cloud/speech");
 
 const dev = process.env.NODE_ENV !== "production";
-const hostname = process.env.HOSTNAME || "0.0.0.0";
+const hostname = process.env.HOST || "0.0.0.0";
 const port = Number(process.env.PORT || 4173);
 
 const app = next({ dev, hostname, port });
@@ -296,7 +296,7 @@ Spoken text: ${trimmedText}`;
   };
 
   let server;
-  if (fs.existsSync('cert.pem') && fs.existsSync('key.pem')) {
+  if (dev && fs.existsSync('cert.pem') && fs.existsSync('key.pem')) {
     server = https.createServer({
       key: fs.readFileSync('key.pem'),
       cert: fs.readFileSync('cert.pem')
