@@ -8,7 +8,7 @@ const { WebSocketServer } = require("ws");
 const speech = require("@google-cloud/speech");
 
 const dev = process.env.NODE_ENV !== "production";
-const hostname = process.env.HOST || "0.0.0.0";
+const hostname = "localhost";
 const port = Number(process.env.PORT || 4173);
 
 const app = next({ dev, hostname, port });
