@@ -90,6 +90,9 @@ export default function Home() {
 
   const audioRoomRef = useRef(null);
   const recognitionRef = useRef(null);
+  const speechSocketRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const speechRestartBlockedRef = useRef(false);
   const transcriptPaneRef = useRef(null);
   const prevPeersLengthRef = useRef(0);
 
@@ -145,7 +148,94 @@ export default function Home() {
 
   const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+  const startServerTranscription = (languageOverride = null) => {
+    const stream = audioRoomRef.current?.stream;
+    if (!stream || typeof WebSocket === 'undefined' || typeof MediaRecorder === 'undefined') return false;
+
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(`${protocol}//${window.location.host}/api/speech`);
+    const lang = languageOverride || speechLanguage;
+    let recorder = null;
+
+    socket.onopen = () => {
+      socket.send(JSON.stringify({ type: 'start', lang, sampleRate: 48000 }));
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : 'audio/webm';
+      recorder = new MediaRecorder(stream, { mimeType });
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0 && socket.readyState === WebSocket.OPEN) {
+          socket.send(event.data);
+        }
+      };
+      recorder.start(1000);
+      setListening(true);
+    };
+
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.error) {
+        console.warn('Server transcription error:', data.error);
+        stopServerTranscription();
+        toast('Live transcription is temporarily unavailable on this device.');
+        return;
+      }
+      if (data.text && data.isFinal) {
+        addSentence(data.text);
+        setInterimText('');
+      } else if (data.text) {
+        setInterimText(data.text);
+      }
+    };
+
+    socket.onerror = () => {
+      stopServerTranscription();
+      toast('Live transcription connection failed.');
+    };
+
+    socket.onclose = () => {
+      if (speechSocketRef.current === socket) {
+        speechSocketRef.current = null;
+        setListening(false);
+        setInterimText('');
+      }
+    };
+
+    speechSocketRef.current = socket;
+    return true;
+  };
+
+  const stopServerTranscription = () => {
+    if (mediaRecorderRef.current) {
+      try {
+        if (mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
+      } catch (_) {}
+      mediaRecorderRef.current = null;
+    }
+    if (speechSocketRef.current) {
+      try {
+        if (speechSocketRef.current.readyState === WebSocket.OPEN) {
+          speechSocketRef.current.send(JSON.stringify({ type: 'stop' }));
+        }
+        speechSocketRef.current.close();
+      } catch (_) {}
+      speechSocketRef.current = null;
+    }
+  };
+
   const startSpeechRecognition = (isRestart = false, languageOverride = null) => {
+    if (!isRestart) speechRestartBlockedRef.current = false;
+
+    if (startServerTranscription(languageOverride)) {
+      setMicOn(true);
+      micOnRef.current = true;
+      if (audioRoomRef.current) audioRoomRef.current.setMuted(false);
+      return;
+    }
+
+    if (speechRestartBlockedRef.current) return;
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       toast('Speech recognition is not supported in this browser. Please use Chrome.');
@@ -200,9 +290,13 @@ export default function Home() {
         toast('Microphone permission denied. Please allow microphone access in your browser settings.');
         setMicOn(false);
         micOnRef.current = false;
+        speechRestartBlockedRef.current = true;
       } else if (event.error === 'network') {
-        toast('Network error with speech recognition. Retrying...');
+        speechRestartBlockedRef.current = true;
+        toast('Live transcription is temporarily unavailable on this device.');
       } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        speechRestartBlockedRef.current = true;
+        toast('Live transcription paused. Your mic audio is still shared.');
         console.warn('Speech recognition error (non-fatal):', event.error);
       }
     };
@@ -212,7 +306,7 @@ export default function Home() {
       setListening(false);
       setInterimText('');
       // Auto-restart if mic is still supposed to be on
-      if (micOnRef.current && inRoomRef.current) {
+      if (micOnRef.current && inRoomRef.current && !speechRestartBlockedRef.current) {
         setTimeout(() => {
           startSpeechRecognition(true);
         }, 300);
@@ -238,6 +332,8 @@ export default function Home() {
     micOnRef.current = false;
     setListening(false);
     setInterimText('');
+    speechRestartBlockedRef.current = true;
+    stopServerTranscription();
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch (_) {}
       recognitionRef.current = null;

@@ -2038,15 +2038,30 @@ body.dark .message p {
   }
   .transcript-list,
   .feedback-list {
-    padding: 18px 14px 100px;
+    padding: 18px 14px 142px;
+  }
+  .interim-bubble {
+    left: 14px;
+    right: 14px;
+    bottom: 132px;
+  }
+  .room-controls {
+    height: 126px;
+    padding: 10px 12px 14px;
+    align-content: center;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 10px;
   }
   .language-select {
-    left: 10px;
-    max-width: 118px;
+    position: static;
+    flex: 0 0 100%;
+    max-width: none;
+    justify-items: start;
   }
   .language-select select {
     min-width: 0;
-    width: 118px;
+    width: min(100%, 230px);
     padding: 6px 8px;
   }
   .report-stats {
