@@ -1422,9 +1422,26 @@ em {
   background: var(--green);
   color: white;
 }
+.round-control.speaker-off {
+  background: #e74c3c;
+  color: white;
+}
 .round-control.active {
   background: #fbf4e4;
   color: #a47d38;
+}
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.status-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+.status-icon.muted {
+  opacity: 0.6;
 }
 .room-controls > span {
   position: absolute;

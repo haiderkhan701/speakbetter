@@ -41,7 +41,9 @@ export default function Home() {
   const [roomCode, setRoomCode] = useState('');
   const [userName, setUserName] = useState('You');
   const [micOn, setMicOn] = useState(false);
+  const [speakerOn, setSpeakerOn] = useState(true);
   const [listening, setListening] = useState(false);
+  const [peerStatuses, setPeerStatuses] = useState({});
   
   const wakeLockRef = useRef(null);
 
@@ -88,8 +90,6 @@ export default function Home() {
 
   const audioRoomRef = useRef(null);
   const recognitionRef = useRef(null);
-  const socketRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
   const transcriptPaneRef = useRef(null);
   const prevPeersLengthRef = useRef(0);
 
@@ -145,113 +145,91 @@ export default function Home() {
 
   const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // Request microphone permission before starting speech recognition
-  const requestMicPermission = async () => {
-    try {
-      await navigator.mediaDevices.getUserMedia({ audio: true });
-      console.log('Microphone permission granted');
-      return true;
-    } catch (err) {
-      console.error('Microphone permission error:', err);
-      toast('Microphone permission denied. Please enable it in your browser settings.');
-      setMicOn(false);
-      micOnRef.current = false;
-      return false;
+  const startSpeechRecognition = (isRestart = false, languageOverride = null) => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast('Speech recognition is not supported in this browser. Please use Chrome.');
+      return;
     }
-  };
 
-  const startSpeechRecognition = async (isRestart = false, languageOverride = null) => {
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.host}/api/speech?lang=${languageOverride || speechLanguage}`;
-    
-    socketRef.current = new WebSocket(wsUrl);
+    // Stop any existing recognition session
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch (_) {}
+    }
 
-    socketRef.current.onopen = () => {
-      const stream = audioRoomRef.current?.stream;
-      const track = stream && stream.getAudioTracks().length > 0 ? stream.getAudioTracks()[0] : null;
-      const sampleRate = track && track.getSettings && track.getSettings().sampleRate 
-        ? track.getSettings().sampleRate 
-        : 48000;
+    const recognition = new SpeechRecognition();
+    const lang = languageOverride || speechLanguage;
 
-      console.log('WebSocket connected for speech recognition');
-      socketRef.current.send(JSON.stringify({
-        type: 'start',
-        lang: languageOverride || speechLanguage,
-        sampleRate: sampleRate
-      }));
+    // Map app language codes to Web Speech API language codes
+    const langMap = {
+      'en-IN': 'en-IN',
+      'hi-IN': 'hi-IN',
+    };
+    recognition.lang = langMap[lang] || 'en-IN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
 
-      // Start recording from the existing WebRTC stream if available
-      if (stream) {
-        if (!stream.active) {
-          console.error("Microphone stream is inactive");
-          toast("Error: Microphone disconnected. Please rejoin the room.");
-          return;
-        }
-        try {
-          let mimeType = 'audio/webm;codecs=opus';
-          if (!MediaRecorder.isTypeSupported(mimeType)) {
-            mimeType = 'audio/webm'; // Fallback
-          }
-          mediaRecorderRef.current = new MediaRecorder(stream, { mimeType });
-          mediaRecorderRef.current.ondataavailable = (event) => {
-            if (event.data.size > 0 && socketRef.current?.readyState === WebSocket.OPEN) {
-              socketRef.current.send(event.data);
-            }
-          };
-          mediaRecorderRef.current.start(250);
-          setListening(true);
-        } catch (e) {
-          console.error("MediaRecorder start failed", e);
-          toast("Error: " + e.message);
-        }
-      } else {
-         toast("Error: Microphone stream is empty!");
-      }
+    recognition.onstart = () => {
+      console.log('Web Speech API started, lang:', recognition.lang);
+      setListening(true);
     };
 
-    socketRef.current.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.error) {
-           console.error("Server speech error:", data.error);
-           toast("Speech server error: " + data.error);
-           return;
-        }
-        if (data.isFinal) {
-           addSentence(data.text);
-           setInterimText('');
+    recognition.onresult = (event) => {
+      let interimTranscript = '';
+      let finalTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
         } else {
-           setInterimText(data.text);
+          interimTranscript += transcript;
         }
-      } catch(e) {}
-    };
-
-    socketRef.current.onerror = (error) => {
-      console.error('Speech WebSocket Error');
-      toast("WebSocket connection error");
-    };
-
-    socketRef.current.onclose = (e) => {
-      console.log('Speech WebSocket closed', e.code, e.reason);
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        mediaRecorderRef.current.stop();
       }
+      if (finalTranscript) {
+        addSentence(finalTranscript);
+        setInterimText('');
+      } else if (interimTranscript) {
+        setInterimText(interimTranscript);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      console.error('Speech recognition error:', event.error);
+      if (event.error === 'not-allowed') {
+        toast('Microphone permission denied. Please allow microphone access in your browser settings.');
+        setMicOn(false);
+        micOnRef.current = false;
+      } else if (event.error === 'network') {
+        toast('Network error with speech recognition. Retrying...');
+      } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        console.warn('Speech recognition error (non-fatal):', event.error);
+      }
+    };
+
+    recognition.onend = () => {
+      console.log('Speech recognition ended');
       setListening(false);
-      if (e.code !== 1000 && e.code !== 1005) {
-         toast("WebSocket closed unexpectedly: " + e.code);
-      }
-      // Implement auto-restart logic if still in room and mic is on
+      setInterimText('');
+      // Auto-restart if mic is still supposed to be on
       if (micOnRef.current && inRoomRef.current) {
         setTimeout(() => {
           startSpeechRecognition(true);
-        }, 800);
+        }, 300);
       }
     };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch (e) {
+      console.error('Failed to start recognition:', e);
+    }
 
     setMicOn(true);
     micOnRef.current = true;
     if (audioRoomRef.current) {
-       audioRoomRef.current.setMuted(false);
+      audioRoomRef.current.setMuted(false);
     }
   };
 
@@ -259,14 +237,37 @@ export default function Home() {
     setMicOn(false);
     micOnRef.current = false;
     setListening(false);
-    
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try { mediaRecorderRef.current.stop(); } catch (_) {}
-    }
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-       socketRef.current.close(1000, "User muted");
+    setInterimText('');
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch (_) {}
+      recognitionRef.current = null;
     }
     if (audioRoomRef.current) audioRoomRef.current.setMuted(true);
+  };
+
+  // Broadcast mic/speaker status to all peers via data channels
+  const broadcastStatus = (mic, speaker) => {
+    if (audioRoomRef.current) {
+      audioRoomRef.current.send({
+        type: 'status-update',
+        micOn: mic,
+        speakerOn: speaker,
+      });
+    }
+  };
+
+  // Toggle speaker (mute/unmute incoming audio)
+  const toggleSpeaker = () => {
+    const next = !speakerOn;
+    setSpeakerOn(next);
+    // Mute/unmute all remote audio elements
+    const container = document.getElementById('remoteAudio');
+    if (container) {
+      container.querySelectorAll('audio').forEach(audio => {
+        audio.muted = !next;
+      });
+    }
+    broadcastStatus(micOn, next);
   };
 
   const micOnRef = useRef(micOn);
@@ -275,8 +276,13 @@ export default function Home() {
   useEffect(() => { inRoomRef.current = inRoom; }, [inRoom]);
 
   const toggleMic = () => {
-    if (micOn) stopSpeechRecognition();
-    else startSpeechRecognition();
+    if (micOn) {
+      stopSpeechRecognition();
+      broadcastStatus(false, speakerOn);
+    } else {
+      startSpeechRecognition();
+      broadcastStatus(true, speakerOn);
+    }
   };
 
   const addSentence = async (text) => {
@@ -347,6 +353,11 @@ export default function Home() {
           text: msg.correction.corrected,
           corrected: true,
         }]);
+      } else if (msg.type === "status-update" && msg.from) {
+        setPeerStatuses(prev => ({
+          ...prev,
+          [msg.from]: { micOn: msg.micOn, speakerOn: msg.speakerOn },
+        }));
       }
     }, (peers) => setPeers(peers));
     
@@ -687,15 +698,26 @@ export default function Home() {
               <div className="participant active">
                 <span className="avatar coral">{userName.slice(0,2).toUpperCase()}</span>
                 <p><strong>{userName}</strong><small>Host {micOn ? '· speaking' : ''}</small></p>
-                {micOn && <div className="mini-wave"><i></i><i></i><i></i></div>}
-              </div>
-              {peers.map(p => (
-                <div className="participant" key={p.id}>
-                  <span className="avatar blue">{p.initials}</span>
-                  <p><strong>{p.name}</strong><small>Participant</small></p>
-                  <span className="mic-state">⌁</span>
+                <div className="status-icons">
+                  {!micOn && <span className="status-icon muted" title="Mic off">🔇</span>}
+                  {!speakerOn && <span className="status-icon muted" title="Speaker off">🔈</span>}
+                  {micOn && <div className="mini-wave"><i></i><i></i><i></i></div>}
                 </div>
-              ))}
+              </div>
+              {peers.map(p => {
+                const status = peerStatuses[p.id] || {};
+                return (
+                  <div className="participant" key={p.id}>
+                    <span className="avatar blue">{p.initials}</span>
+                    <p><strong>{p.name}</strong><small>Participant{status.micOn ? ' · speaking' : ''}</small></p>
+                    <div className="status-icons">
+                      {status.micOn === false && <span className="status-icon muted" title="Mic off">🔇</span>}
+                      {status.speakerOn === false && <span className="status-icon muted" title="Speaker off">🔈</span>}
+                      {status.micOn && <div className="mini-wave"><i></i><i></i><i></i></div>}
+                    </div>
+                  </div>
+                );
+              })}
               <div className="topic-card">
                 <span>Today’s topic</span>
                 <h4>A place that changed you</h4>
@@ -812,6 +834,27 @@ export default function Home() {
                   <svg viewBox="0 0 24 24">
                     <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
                     <path d="M19 10v2a7 7 0 0 1-14 0v-2m7 9v3m-4 0h8" />
+                  </svg>
+                </button>
+                <button
+                  id="speakerBtn"
+                  className={`round-control ${!speakerOn ? 'speaker-off' : ''}`}
+                  onClick={toggleSpeaker}
+                  aria-label="Toggle speaker"
+                >
+                  <svg viewBox="0 0 24 24">
+                    {speakerOn ? (
+                      <>
+                        <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                        <line x1="23" y1="9" x2="17" y2="15" />
+                        <line x1="17" y1="9" x2="23" y2="15" />
+                      </>
+                    )}
                   </svg>
                 </button>
                 <button id="handBtn" className="round-control" aria-label="Raise hand">
