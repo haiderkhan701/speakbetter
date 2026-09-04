@@ -9,6 +9,8 @@ First, configure your environment variables. Create a `.env.local` file in the r
 GEMINI_API_KEY=your_gemini_api_key_here
 # Optional: override the model (default is gemini-3.5-flash)
 GEMINI_MODEL=gemini-3.5-flash
+# Optional: enables server-side transcription for mobile browsers
+GOOGLE_APPLICATION_CREDENTIALS="google-credentials.json"
 ```
 
 Then, install dependencies and start the development server:
@@ -25,6 +27,7 @@ Then open `http://localhost:4173` in Chrome or Edge. Live speech recognition req
 - Responsive landing page, dark mode, guest/auth entry points
 - Create/join room flows with invite-code copying
 - Browser-native live speech recognition in Chrome/Edge
+- Server-side Google Speech transcription fallback for mobile browsers
 - Per-device speaker identification
 - Gemini-powered grammar correction, Hindi/Hinglish translation, and explanations
 - Live transcript, feedback panel, AI coach suggestions

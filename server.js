@@ -37,7 +37,21 @@ if (env.GOOGLE_APPLICATION_CREDENTIALS && !process.env.GOOGLE_APPLICATION_CREDEN
 
 let speechClient = null;
 try {
-  speechClient = new speech.SpeechClient();
+  const credentialsJson =
+    env.GOOGLE_CREDENTIALS_JSON ||
+    env.GOOGLE_SERVICE_ACCOUNT_JSON ||
+    process.env.GOOGLE_CREDENTIALS_JSON ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+
+  if (credentialsJson) {
+    const credentials = JSON.parse(credentialsJson);
+    speechClient = new speech.SpeechClient({
+      credentials,
+      projectId: credentials.project_id,
+    });
+  } else {
+    speechClient = new speech.SpeechClient();
+  }
 } catch (e) {
   console.warn("Google Cloud Speech client failed to initialize:", e.message);
 }

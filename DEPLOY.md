@@ -10,9 +10,10 @@ The app includes its own dependency-free Node room server. A public deployment g
 4. The Render build command must be `npm ci && npm run build`; this installs Next.js before running `next build`.
 5. The Render start command must be `npm start`.
 6. In **Environment**, add `GEMINI_API_KEY` so AI grammar correction works in production.
-7. Optional: add `GEMINI_MODEL` to override the default model.
-8. Open the generated HTTPS URL and create a room.
-9. Use **Invite** to copy a room-specific link for friends.
+7. For mobile/server transcription, add `GOOGLE_CREDENTIALS_JSON` with the full Google Cloud service-account JSON as one line.
+8. Optional: add `GEMINI_MODEL` to override the default model.
+9. Open the generated HTTPS URL and create a room.
+10. Use **Invite** to copy a room-specific link for friends.
 
 ## Railway
 
@@ -20,4 +21,4 @@ The app includes its own dependency-free Node room server. A public deployment g
 2. Use `npm start` as the start command.
 3. Generate a public domain in Railway.
 
-The server reads the platform-provided `PORT` automatically. AI grammar correction requires `GEMINI_API_KEY`; the voice room and transcript UI still load without it.
+The server reads the platform-provided `PORT` automatically. AI grammar correction requires `GEMINI_API_KEY`; server-side phone transcription requires `GOOGLE_CREDENTIALS_JSON`. The voice room and transcript UI still load without those keys.
